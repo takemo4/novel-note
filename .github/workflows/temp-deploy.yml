@@ -1,0 +1,74 @@
+name: temp-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Expand zip and commit
+        shell: bash
+        run: |
+          set -euxo pipefail
+          unzip -l novel-app-pages.zip
+          rm -rf /tmp/novel-app-pages
+          mkdir -p /tmp/novel-app-pages
+          unzip -o novel-app-pages.zip -d /tmp/novel-app-pages
+          find /tmp/novel-app-pages -maxdepth 4 -type f | sort
+          SRC=/tmp/novel-app-pages
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND=$(find "$SRC" -name index.html -type f | head -n 1)
+            test -n "$FOUND"
+            SRC=$(dirname "$FOUND")
+          fi
+          echo "SRC=$SRC"
+          test -f "$SRC/index.html"
+          test -f "$SRC/_expo/static/js/web/index-349169a1bfd626f4002af7266db88c02.js"
+          test -f "$SRC/sw.js"
+          grep -q "novel-note-v14" "$SRC/sw.js"
+          rm -rf "$SRC/.git" "$SRC/.github" "$SRC/__MACOSX"
+          rm -f "$SRC/novel-app-pages.zip"
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name .nojekyll ! -name novel-app-pages.zip -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          touch .nojekyll
+          rm -rf __MACOSX
+          python3 - <<'PY'
+          import pathlib, re
+          for name in ['index.html', 'manifest.json', 'manifest.webmanifest']:
+              p = pathlib.Path(name)
+              if not p.exists():
+                  continue
+              s = p.read_text(encoding='utf-8')
+              s = s.replace('"/novel-note/', '"./').replace("'/novel-note/", "'./")
+              for prefix in ['_expo/', 'assets/', 'favicon', 'manifest', 'icon', 'apple-touch-icon']:
+                  s = s.replace('"/' + prefix, '"./' + prefix)
+                  s = s.replace("'/" + prefix, "'./" + prefix)
+              s = s.replace("register('/sw.js'", "register('./sw.js'")
+              s = s.replace('register("/sw.js"', 'register("./sw.js"')
+              s = re.sub(r"(scope\s*:\s*)'/'", r"\1'./'", s)
+              s = re.sub(r'(scope\s*:\s*)"/"', r'\1"./"', s)
+              s = re.sub(r'("(?:start_url|scope)"\s*:\s*)"/"', r'\1"./"', s)
+              p.write_text(s, encoding='utf-8')
+          PY
+          test -f .nojekyll
+          test -f "_expo/static/js/web/index-349169a1bfd626f4002af7266db88c02.js"
+          test ! -e "_expo/static/js/web/index-daa8710d4dae230e6c8ba569a178faf2.js"
+          test "$(find _expo/static/js/web -maxdepth 1 -name 'index-*.js' -type f | wc -l)" -eq 1
+          grep -q "novel-note-v14" sw.js
+          grep -q "index-349169a1bfd626f4002af7266db88c02.js" index.html
+          ls -la
+          find _expo -type f | sort
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Deploy latest novel-note build (novel-note-v14)"
+          git push origin HEAD:main
