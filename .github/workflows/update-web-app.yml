@@ -15,7 +15,7 @@ jobs:
         run: |
           if [ ! -f novel-app-pages.zip ]; then echo "novel-app-pages.zip not found; skipping"; exit 0; fi
           unzip -o novel-app-pages.zip
-          rm -f _expo/static/js/web/index-a3a1835c90a2bd8e13940329f1aa3882.js
+          rm -f _expo/static/js/web/index-a3a1835c90a2bd8e13940329f1aa3882.js _expo/static/js/web/index-0709ae7e3a5953bfa0a73da14b2b697b.js
           rm -f novel-app-pages.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
