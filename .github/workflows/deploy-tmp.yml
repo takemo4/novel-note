@@ -1,0 +1,36 @@
+name: deploy-tmp
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy zip contents
+        run: |
+          set -eux
+          rm -rf /tmp/app && mkdir -p /tmp/app
+          unzip -q -o novel-app-pages.zip -d /tmp/app
+          SRC=/tmp/app
+          if [ ! -f "$SRC/index.html" ]; then
+            INNER=$(find /tmp/app -maxdepth 3 -name index.html | head -n 1)
+            test -n "$INNER"
+            SRC=$(dirname "$INNER")
+          fi
+          echo "SRC=$SRC"
+          find "$SRC" -maxdepth 4 -type f | sort
+          test -f "$SRC/_expo/static/js/web/index-daa8710d4dae230e6c8ba569a178faf2.js"
+          grep -R -I -n "novel-note-v12" "$SRC" | head -n 20
+          rsync -a --delete --exclude .git --exclude .github --exclude novel-app-pages.zip "$SRC"/ ./
+          rm -f _expo/static/js/web/index-49b17d7981a5b5e58eb14be0aa99e90c.js
+          touch .nojekyll
+          test -f _expo/static/js/web/index-daa8710d4dae230e6c8ba569a178faf2.js
+          test ! -f _expo/static/js/web/index-49b17d7981a5b5e58eb14be0aa99e90c.js
+          ls -la
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --quiet || git commit -m "Deploy latest web app (novel-note-v12)"
+          git push
