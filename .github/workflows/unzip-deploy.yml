@@ -1,0 +1,30 @@
+name: Unzip deploy
+on:
+  push:
+    paths:
+      - 'novel-app-pages.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip and commit
+        run: |
+          unzip -o novel-app-pages.zip
+          rm -rf __MACOSX
+          rm -f .DS_Store
+          test -f index.html
+          test -f .nojekyll
+          test -f _expo/static/js/web/index-a3a1835c90a2bd8e13940329f1aa3882.js
+          rm -f novel-app-pages.zip
+          rm -f _expo/static/js/web/index-b437af7789ec6b2087594aa4c62b867a.js
+          rm -f .github/workflows/unzip-deploy.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update web app to new version"
+          git push
