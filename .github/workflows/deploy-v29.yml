@@ -1,0 +1,53 @@
+name: Deploy v29
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/deploy-v29.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack v29 and commit
+        run: |
+          set -e
+          test -f novel-app-pages.zip
+          python3 - <<'PY'
+          import zipfile, os, shutil
+          z = zipfile.ZipFile('novel-app-pages.zip')
+          names = [n for n in z.namelist() if not n.endswith('/')]
+          prefix = ''
+          if 'index.html' not in names:
+              cands = [n for n in names if n.endswith('/index.html') and n.count('/') == 1]
+              if cands:
+                  prefix = cands[0][:-len('index.html')]
+          for n in names:
+              rel = n[len(prefix):] if prefix and n.startswith(prefix) else n
+              if not rel or rel.startswith('/') or '..' in rel.split('/'):
+                  continue
+              dest = os.path.join('.', rel)
+              os.makedirs(os.path.dirname(dest) or '.', exist_ok=True)
+              with z.open(n) as src, open(dest, 'wb') as out:
+                  shutil.copyfileobj(src, out)
+          print('prefix:', repr(prefix))
+          print('\n'.join(names))
+          PY
+          rm -f novel-app-pages.zip
+          find _expo/static/js/web -maxdepth 1 -name 'index-*.js' ! -name 'index-319af56031da0232360e543022edc856.js' -delete
+          touch .nojekyll
+          test -f _expo/static/js/web/index-319af56031da0232360e543022edc856.js
+          grep -q "novel-note-v29" sw.js
+          ls _expo/static/js/web
+          rm -f .github/workflows/deploy-v29.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy novel-note web v29"
+          git push
