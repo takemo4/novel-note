@@ -1,0 +1,31 @@
+name: deploy-tmp
+on:
+  push:
+    paths:
+      - ".github/workflows/deploy-tmp.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and clean
+        run: |
+          set -eux
+          unzip -o novel-app-pages.zip
+          ls -la
+          test -f _expo/static/js/web/index-75614e76c8891a06c28328b008f1c3ad.js
+          grep -q "novel-note-v23" sw.js
+          find _expo/static/js/web -type f -name 'index-*.js' ! -name 'index-75614e76c8891a06c28328b008f1c3ad.js' -print -delete
+          rm -rf __MACOSX
+          rm -f novel-app-pages.zip
+          rm -f .github/workflows/deploy-tmp.yml
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy novel-note web v23" || echo "no changes"
+          git push
