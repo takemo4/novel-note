@@ -1,0 +1,35 @@
+name: Temp unzip novel-note
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and commit
+        run: |
+          set -eux
+          unzip -l novel-app-pages.zip
+          rm -rf /tmp/novel-unzip
+          mkdir -p /tmp/novel-unzip
+          unzip -q -o novel-app-pages.zip -d /tmp/novel-unzip
+          if [ -f /tmp/novel-unzip/index.html ]; then SRC=/tmp/novel-unzip; else SRC=$(dirname "$(find /tmp/novel-unzip -maxdepth 2 -name index.html | head -n 1)"); fi
+          echo "SRC=$SRC"
+          test -f "$SRC/index.html"
+          cp -a "$SRC"/. .
+          rm -f _expo/static/js/web/index-7ef48c2770ddd831b5c91b9ff6b5dfe4.js
+          rm -f novel-app-pages.zip
+          rm -f .github/workflows/temp-unzip.yml
+          touch .nojekyll
+          test -f _expo/static/js/web/index-e9cef42090bcab655ee69c17134b277d.js
+          test ! -f _expo/static/js/web/index-7ef48c2770ddd831b5c91b9ff6b5dfe4.js
+          grep -q "novel-note-v17" sw.js
+          grep -q "index-e9cef42090bcab655ee69c17134b277d" index.html || echo "bundle reference not found in index.html"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update novel-note web build (novel-note-v17)"
+          git push
