@@ -1,0 +1,31 @@
+name: deploy-v24-temp
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy novel-note web v24
+        run: |
+          set -eux
+          test -f novel-app-pages.zip
+          rm -rf novel-app-pages
+          unzip -q novel-app-pages.zip
+          test -f novel-app-pages/index.html
+          test -f novel-app-pages/sw.js
+          test -f novel-app-pages/_expo/static/js/web/index-85bbc1d4ea590aca9148b3dde181ce0c.js
+          grep -q "novel-note-v24" novel-app-pages/sw.js
+          cp -a novel-app-pages/. ./
+          rm -rf novel-app-pages
+          rm -f novel-app-pages.zip
+          rm -f _expo/static/js/web/index-75614e76c8891a06c28328b008f1c3ad.js
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy novel-note web v24"
+          git push
