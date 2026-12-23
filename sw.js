@@ -1,5 +1,5 @@
 
-const CACHE = 'novel-note-v29';
+const CACHE = 'novel-note-v30';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-512.png'])).then(() => self.skipWaiting()));
 });
