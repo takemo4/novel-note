@@ -1,0 +1,39 @@
+name: Deploy v32 temporary
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/deploy-v32.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit v32
+        run: |
+          set -eux
+          unzip -l novel-app-pages.zip
+          mkdir -p /tmp/deploy-v32
+          unzip -o novel-app-pages.zip -d /tmp/deploy-v32
+          SRC=/tmp/deploy-v32
+          if [ ! -f "$SRC/index.html" ]; then
+            for d in "$SRC"/*/; do
+              if [ -f "${d}index.html" ]; then SRC="${d%/}"; break; fi
+            done
+          fi
+          test -f "$SRC/index.html"
+          test -f "$SRC/_expo/static/js/web/index-3e0d0e4a45fdaf7770dd9d12e33f7325.js"
+          grep -q "novel-note-v32" "$SRC/sw.js"
+          cp -a "$SRC"/. ./
+          find _expo/static/js/web -type f -name "*.js" ! -name "index-3e0d0e4a45fdaf7770dd9d12e33f7325.js" -delete
+          touch .nojekyll
+          rm -f novel-app-pages.zip .github/workflows/deploy-v32.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy novel-note web v32"
+          git push
