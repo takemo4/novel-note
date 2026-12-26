@@ -1,0 +1,46 @@
+name: Deploy novel-note web v33 (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack v33 and commit
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/deploy-v33
+          mkdir -p /tmp/deploy-v33
+          unzip -q novel-app-pages.zip -d /tmp/deploy-v33
+          SRC=/tmp/deploy-v33
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND=$(find "$SRC" -maxdepth 2 -name index.html | head -n 1)
+            test -n "$FOUND"
+            SRC=$(dirname "$FOUND")
+          fi
+          echo "Source directory: $SRC"
+          find "$SRC" -maxdepth 3 -type f | sort
+          test -f "$SRC/_expo/static/js/web/index-0f97d69004bd33aade9a6b1141381df5.js"
+          grep -q "novel-note-v33" "$SRC/sw.js"
+          rm -f _expo/static/js/web/index-*.js
+          cp -a "$SRC"/. .
+          touch .nojekyll
+          rm -f novel-app-pages.zip
+          rm -f .github/workflows/deploy-v33.yml
+          for f in _expo/static/js/web/index-*.js; do
+            if [ "$f" != "_expo/static/js/web/index-0f97d69004bd33aade9a6b1141381df5.js" ]; then rm -f "$f"; fi
+          done
+          test -f _expo/static/js/web/index-0f97d69004bd33aade9a6b1141381df5.js
+          grep -q "novel-note-v33" sw.js
+          test -f .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy novel-note web v33"
+          git push
