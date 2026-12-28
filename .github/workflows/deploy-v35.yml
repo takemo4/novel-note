@@ -1,0 +1,27 @@
+name: Deploy v35
+on:
+  push:
+    paths:
+      - '.github/workflows/deploy-v35.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit
+        run: |
+          set -e
+          unzip -l novel-note-deploy-20261228.zip
+          unzip -o novel-note-deploy-20261228.zip
+          test -f _expo/static/js/web/index-b3c86cb431bf9c6f92499d982074a477.js
+          grep -q novel-note-v35 sw.js
+          rm -f _expo/static/js/web/index-2953f01d3d98e7d8fbd8485073b8f36e.js
+          rm -f novel-note-deploy-20261228.zip .github/workflows/deploy-v35.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git status --short
+          git commit -m 'Deploy v35'
+          git push
