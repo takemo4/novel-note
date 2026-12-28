@@ -1,0 +1,36 @@
+name: Deploy v37 temporary
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit v37
+        run: |
+          set -eux
+          unzip -o novel-app-pages.zip
+          if [ ! -f index.html ]; then
+            CAND=$(find . -maxdepth 2 -name index.html -not -path './.github/*' -print -quit)
+            test -n "$CAND"
+            DIR=$(dirname "$CAND")
+            cp -a "$DIR"/. ./
+            rm -rf "$DIR"
+          fi
+          test -f index.html
+          NEW_JS=$(find . -name 'index-47d2c27bcc083487a4e3a129ffb4cd23.js' -not -path './.git/*' -print -quit)
+          test -n "$NEW_JS"
+          JS_DIR=$(dirname "$NEW_JS")
+          find "$JS_DIR" -maxdepth 1 -type f -name '*.js' ! -name 'index-47d2c27bcc083487a4e3a129ffb4cd23.js' -delete
+          grep -q 'novel-note-v37' sw.js
+          touch .nojekyll
+          rm -f novel-app-pages.zip .github/workflows/deploy-v37.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'Deploy novel-note web v37'
+          git push
